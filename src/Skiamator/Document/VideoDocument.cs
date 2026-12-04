@@ -110,6 +110,8 @@ public sealed class AudioSpec
     /// <summary>Music file, relative to the project root.</summary>
     public string? Music { get; set; }
     public double Volume { get; set; } = 0.8;
+    /// <summary>Music level during a voice line, as a share of <see cref="Volume"/>. 1 keeps it the same; 0.4 makes it clearly quieter.</summary>
+    public double Duck { get; set; } = 1;
     public Time? FadeIn { get; set; }
     public Time? FadeOut { get; set; }
     /// <summary>Skip this much of the music file before it starts.</summary>

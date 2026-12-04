@@ -35,6 +35,7 @@ namespace Skiamator.Cli
                 {
                     "render" => await Commands.Render(cli),
                     "index" => Commands.Index(),
+                    "subtitles" => Commands.Subtitles(cli),
                     "still" => Commands.Still(cli),
                     "sheet" => Commands.Sheet(cli),
                     "preview" => await Commands.Preview(cli),
@@ -114,10 +115,12 @@ namespace Skiamator.Cli
                 Usage: skiamator <command> [arguments]
 
                 Rendering
-                  render <video.yaml | folder>... [-o out.mp4] [--scale 0.5] [--from 10s] [--to 20s] [--crf 18] [--preset veryfast]
+                  render <video.yaml | folder>... [-o out.mp4] [--scale 0.5] [--step 2] [--from 10s] [--to 20s] [--crf 18] [--preset veryfast]
                                                  each video gets its own folder: out/TITLE-ASPECT/
                                                  videos/shared/ writes to out/shared/
+                                                 --step 2 renders every second frame, for a fast draft
                   index                          list every rendered video in out/INDEX.md
+                  subtitles <video.yaml> [-o x.srt]   write the narration as subtitles; a full render does this too
                   still <video.yaml> --at 12.5s [-o frame.png] [--scale 1]
                   sheet <video.yaml> [-o sheet.png] [--cols 4] [--rows 4] [--scene id]   contact sheet for review
                   preview <video.yaml> [--port 5178]                                      scrubbable live preview with hot reload
@@ -238,6 +241,17 @@ namespace Skiamator.Cli
             return 0;
         }
 
+        public static int Subtitles(Args a)
+        {
+            var (doc, tl) = Load(a.Require(0, "video file"));
+            var srt = Timing.Subtitles.Build(tl) ?? throw new InvalidOperationException("No scene has a recorded voice line. Write narration and run 'skiamator voice'.");
+            var output = Path.GetFullPath(a.Get("o", "output") ?? OutputFolder.For(doc).Subtitles);
+            Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+            File.WriteAllText(output, srt);
+            Console.WriteLine($"Wrote {output}");
+            return 0;
+        }
+
         private static async Task RenderOne(Args a, string file, LoadedDocument doc, Timeline tl, OutputFolder folder, string? custom)
         {
             var opts = new ExportOptions
@@ -245,6 +259,7 @@ namespace Skiamator.Cli
                 Scale = a.GetDouble("scale", 1),
                 Crf = (int)a.GetDouble("crf", 18),
                 Preset = a.Get("preset") ?? "veryfast",
+                Step = Math.Max(1, (int)a.GetDouble("step", 1)),
                 FromFrame = a.Has("from") ? ParseFrame(tl, a.Get("from"), 0) : null,
                 ToFrame = a.Has("to") ? ParseFrame(tl, a.Get("to"), tl.TotalFrames) : null,
             };
@@ -267,6 +282,7 @@ namespace Skiamator.Cli
             if (custom == null && draft == null)
             {
                 VideoExporter.Still(tl, PosterFrame(tl), folder.Poster);
+                if (Timing.Subtitles.Build(tl) is { } srt) File.WriteAllText(folder.Subtitles, srt);
                 folder.WriteRecord(file, sourceText, tl.DurationSeconds, DateTimeOffset.Now);
                 OutputIndex.Write(doc.Project.OutputDir);
             }
@@ -280,6 +296,7 @@ namespace Skiamator.Cli
             int from = o.FromFrame ?? 0, to = o.ToFrame ?? tl.TotalFrames;
             if (from > 0 || to < tl.TotalFrames) parts.Add(string.Create(CultureInfo.InvariantCulture, $"{from / tl.Fps:0.##}s-to-{to / tl.Fps:0.##}s"));
             if (Math.Abs(o.Scale - 1) > 1e-6) parts.Add(string.Create(CultureInfo.InvariantCulture, $"{o.Scale * 100:0.#}pct"));
+            if (o.Step > 1) parts.Add($"step{o.Step}");
             return parts.Count > 0 ? string.Join('-', parts) : null;
         }
 

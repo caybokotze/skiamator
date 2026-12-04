@@ -333,6 +333,34 @@ public class VoiceTests : IDisposable
     }
 
     [Fact]
+    public void SubtitlesFollowTheVoiceLines()
+    {
+        Wav("a", 3); Wav("b", 1);
+        var tl = Build();
+        var srt = Subtitles.Build(tl)!;
+        Assert.StartsWith("1\n00:00:00,500 --> 00:00:03,500\nA long line.\n\n2\n", srt);
+        Assert.DoesNotContain("No room.", srt); // no recording
+    }
+
+    [Fact]
+    public void LongSentencesBecomeSeveralCaptions()
+    {
+        const string text = "Short one. Your accounting, your online store, your point of sale and your couriers all hold a part of the truth, and nobody has time to compare them.";
+        var captions = Subtitles.Split(text);
+        Assert.Equal("Short one.", captions[0]);
+        Assert.All(captions, c => Assert.InRange(c.Length, 1, 80));
+        Assert.Equal(text, string.Join(' ', captions));
+    }
+
+    [Fact]
+    public void MusicDucksOnlyWhenAsked()
+    {
+        Assert.Equal("0.8", VideoExporter.MusicVolume(0.8, 1, [(1, 2)]));
+        Assert.Equal("0.8", VideoExporter.MusicVolume(0.8, 0.4, []));
+        Assert.Equal("'0.8*(1-0.6*min(1,clip(min(t-(0.65),2.35-t)/0.35,0,1)))':eval=frame", VideoExporter.MusicVolume(0.8, 0.4, [(1, 2)]));
+    }
+
+    [Fact]
     public void AShortSoundAfterTheLastPauseIsCut()
     {
         Assert.Equal(5.15, VoiceMaker.CutAt(5.8, [(2.35, 2.67), (5.05, 5.68)])!.Value, 2);

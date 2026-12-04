@@ -16,7 +16,7 @@ Run every command from the folder that has `skiamator.json`. Use `./skiamator` i
 3. **Validate.** `./skiamator validate FILE` must give 0 errors. Correct the warnings too.
 4. **Look at it.** `./skiamator sheet FILE --cols 5 --rows 6`, then open the PNG. Check for clipped text, overlaps, empty frames, and steps in the wrong order. For one scene use `--scene ID`, and for one frame `./skiamator still FILE --at 4.2s`.
 5. **Correct and repeat** steps 3 and 4 until each scene is right.
-6. **Render.** `./skiamator render FILE`. Add `--scale 0.5` for a fast draft, or `--from 10s --to 20s` for a part.
+6. **Render.** `./skiamator render FILE`. Add `--scale 0.5 --step 2` for a fast draft, or `--from 10s --to 20s` for a part.
 7. **Report the path** that the command prints. `out/INDEX.md` lists every finished video.
 
 Do not say that a video is finished before you open a contact sheet of it. A document that validates can still look wrong.
@@ -69,7 +69,8 @@ scenes:
 ```yaml
 audio:
   music: audio/track.mp3
-  volume: 0.2
+  volume: 0.5
+  duck: 0.4                          # music level during a voice line, as a share of volume
   fadeOut: 2s
   voice: voice/product-tour          # folder with one SCENE-ID.wav per scene
   voiceProfile: voices/default.json  # ElevenLabs voice settings
@@ -79,6 +80,8 @@ audio:
 2. Run `./skiamator voice FILE`. It records only the missing lines and needs `ELEVENLABS_API_KEY`. It costs credits, so ask the user first.
 3. If you change a narration line, record it again with `--scene ID`. A render does not notice an old recording.
 4. Time each step to its phrase. `./skiamator voice FILE --list` prints the pauses. Scene time is clip time plus `voiceDelay` (0.45 s).
+
+A full render writes subtitles (`.srt`) beside the video. Their times are estimates, so check them before the user publishes the video. `./skiamator preview FILE` plays the picture with the sound.
 
 Check the licence of each music file, and keep the credit next to the file.
 

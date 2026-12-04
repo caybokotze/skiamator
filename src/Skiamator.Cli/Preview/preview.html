@@ -58,6 +58,8 @@
     <span class="time" id="time">0.00s</span>
     <label><input type="checkbox" id="hq"> Full resolution</label>
     <label><input type="checkbox" id="loop" checked> Loop</label>
+    <label id="soundLabel" hidden><input type="checkbox" id="sound" checked> Sound</label>
+    <audio id="audio" preload="auto"></audio>
   </div>
   <div class="scrub" id="scrub"><div class="head" id="head"></div></div>
   <div class="hint">Space plays and pauses, arrow keys step a frame, Shift+arrow jumps a second. Click a scene to jump to it.</div>
@@ -101,6 +103,11 @@ async function loadInfo() {
   if (!j.frames) return;
   $('stage').style.aspectRatio = `${j.width} / ${j.height}`;
   $('status').textContent = `${j.title} · ${j.scenes.length} scenes · ${(j.frames / j.fps).toFixed(1)}s · ${j.width}×${j.height} @ ${j.fps}fps · v${j.version}`;
+  if (changed) {
+    $('soundLabel').hidden = !j.audio;
+    if (j.audio) $('audio').src = '/api/audio?v=' + version; else $('audio').removeAttribute('src');
+    if (playing) startSound();
+  }
   if (changed) { renderScenes(); renderProblems(); show(Math.min(frame, j.frames - 1)); if (!$('yaml').dataset.dirty) loadDoc(); }
 }
 
@@ -142,24 +149,40 @@ function show(f) {
   if (playing) for (let k = 1; k <= 6; k++) { const p = new Image(); p.src = frameUrl(Math.min(info.frames - 1, frame + k * 2)); }
 }
 
+// The sound is the clock while it plays, so the picture skips frames instead of drifting.
+function soundOn() { const a = $('audio'); return info && info.audio && $('sound').checked && !a.paused && !a.ended && a.readyState >= 2; }
+function startSound() {
+  const a = $('audio'); if (!info || !info.audio || !$('sound').checked) return;
+  a.currentTime = frame / info.fps; a.play().catch(() => {});
+}
+
 function tick(ts) {
   if (!playing) return;
+  if (soundOn()) {
+    const next = Math.floor($('audio').currentTime * info.fps);
+    lastTick = ts;
+    if (next >= info.frames - 1) { if ($('loop').checked) { show(0); startSound(); } else { pause(); return; } }
+    else if (next !== frame && !inflight) show(next);
+    requestAnimationFrame(tick);
+    return;
+  }
   if (!lastTick) lastTick = ts;
   const dt = (ts - lastTick) / 1000;
   if (dt >= 1 / info.fps && !inflight) {
     let next = frame + Math.max(1, Math.round(dt * info.fps));
-    if (next >= info.frames) { if ($('loop').checked) next = 0; else { pause(); return; } }
+    if (next >= info.frames) { if ($('loop').checked) { next = 0; frame = 0; startSound(); } else { pause(); return; } }
     lastTick = ts; show(next);
   }
   requestAnimationFrame(tick);
 }
-function play() { playing = true; lastTick = 0; $('play').textContent = 'Pause'; requestAnimationFrame(tick); }
-function pause() { playing = false; $('play').textContent = 'Play'; }
+function play() { playing = true; lastTick = 0; $('play').textContent = 'Pause'; startSound(); requestAnimationFrame(tick); }
+function pause() { playing = false; $('audio').pause(); $('play').textContent = 'Play'; }
 
 $('play').onclick = () => playing ? pause() : play();
 $('prev').onclick = () => { pause(); show(frame - 1); };
 $('next').onclick = () => { pause(); show(frame + 1); };
 $('hq').onchange = () => show(frame);
+$('sound').onchange = () => { if (!$('sound').checked) $('audio').pause(); else if (playing) startSound(); };
 const scrub = $('scrub');
 function scrubTo(e) { const r = scrub.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * info.frames)); }
 scrub.onmousedown = e => { pause(); scrubTo(e); const mv = ev => scrubTo(ev); window.addEventListener('mousemove', mv); window.addEventListener('mouseup', () => window.removeEventListener('mousemove', mv), { once: true }); };

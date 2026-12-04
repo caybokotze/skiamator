@@ -29,6 +29,8 @@ public static class PreviewServer
         public string? Error;
         public readonly ConcurrentDictionary<(int, int, int), byte[]> Cache = new();
         public readonly object Gate = new();
+        /// <summary>The mixed sound of this version, made on the first request. Null when the video has no sound.</summary>
+        public Lazy<Task<byte[]?>> Audio = new(() => Task.FromResult<byte[]?>(null));
 
         public void Reload()
         {
@@ -39,12 +41,20 @@ public static class PreviewServer
                     var doc = LoadedDocument.Load(Path);
                     var tl = Timeline.Build(doc);
                     Doc = doc; Timeline = tl; Error = null;
+                    Audio = new(() => MixAsync(tl));
                 }
                 catch (Exception ex) { Error = ex.Message; }
                 Version++;
                 Cache.Clear();
             }
         }
+    }
+
+    private static async Task<byte[]?> MixAsync(Timeline tl)
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"skiamator-{Guid.NewGuid():N}.m4a");
+        try { return await VideoExporter.ExportAudioAsync(tl, file) ? await File.ReadAllBytesAsync(file) : null; }
+        finally { File.Delete(file); }
     }
 
     public static async Task RunAsync(string path, int port)
@@ -75,6 +85,7 @@ public static class PreviewServer
                 if (tl != null)
                 {
                     info["fps"] = tl.Fps; info["frames"] = tl.TotalFrames; info["width"] = tl.Width; info["height"] = tl.Height;
+                    info["audio"] = state.Doc!.Doc.Audio != null;
                     info["title"] = state.Doc!.Doc.Title ?? state.Doc.Doc.Video;
                     info["scenes"] = new JsonArray(tl.Entries.Select(e => (JsonNode)new JsonObject
                     {
@@ -106,6 +117,14 @@ public static class PreviewServer
             });
             if (state.Cache.Count > 1500) state.Cache.Clear();
             return Results.Bytes(bytes, "image/jpeg");
+        });
+
+        app.MapGet("/api/audio", async () =>
+        {
+            Lazy<Task<byte[]?>> audio;
+            lock (state.Gate) audio = state.Audio;
+            try { return await audio.Value is { } bytes ? Results.Bytes(bytes, "audio/mp4", enableRangeProcessing: true) : Results.NoContent(); }
+            catch (Exception ex) { return Results.Problem(ex.Message); }
         });
 
         app.MapGet("/api/doc", () => Results.Text(File.ReadAllText(state.Path), "text/plain; charset=utf-8"));
@@ -166,7 +185,7 @@ public static class PreviewServer
         var pending = 0;
         void OnChange(object _, FileSystemEventArgs e)
         {
-            if (!(e.FullPath.EndsWith(".yaml") || e.FullPath.EndsWith(".yml") || e.FullPath.EndsWith(".svg"))) return;
+            if (!(e.FullPath.EndsWith(".yaml") || e.FullPath.EndsWith(".yml") || e.FullPath.EndsWith(".svg") || e.FullPath.EndsWith(".wav") || e.FullPath.EndsWith(".mp3"))) return;
             if (Interlocked.Exchange(ref pending, 1) == 1) return;
             _ = Task.Run(async () =>
             {

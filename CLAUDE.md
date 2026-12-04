@@ -20,7 +20,7 @@ dotnet test
 ./skiamator sheet videos/hello.yaml --cols 5 --rows 6   # review the whole video
 ./skiamator sheet videos/hello.yaml --scene promise     # review one scene in detail
 ./skiamator still videos/hello.yaml --at 4.2s           # one frame at full size
-./skiamator render videos/hello.yaml --scale 0.5        # fast draft render
+./skiamator render videos/hello.yaml --scale 0.5 --step 2   # fast draft render
 ./skiamator render videos/shared                        # every video in a folder
 ./skiamator index                                       # rebuild out/INDEX.md
 ```

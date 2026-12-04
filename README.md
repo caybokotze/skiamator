@@ -62,9 +62,9 @@ This repository holds the tool and the library only. Git ignores `videos/`, `voi
 
 | Command | What it does |
 |---|---|
-| `render <video or folder>... [-o out.mp4] [--scale 0.5] [--from 10s --to 20s] [--crf 18] [--preset veryfast]` | Renders frames in parallel and encodes H.264. Give several files or a folder to render many videos, e.g. `render videos/shared`. |
+| `render <video or folder>... [-o out.mp4] [--scale 0.5] [--step 2] [--from 10s --to 20s] [--crf 18] [--preset veryfast]` | Renders frames in parallel and encodes H.264. Give several files or a folder to render many videos, e.g. `render videos/shared`. `--step 2` renders every second frame, for a fast draft. |
 | `index` | Lists every rendered video in `out/INDEX.md`. A full render does this too. |
-| `still <video> --at 12.5s [-o frame.png]` | Writes one frame. |
+| `subtitles <video> [-o x.srt]` | Writes the narration as subtitles. A full render does this too. | 12.5s [-o frame.png]` | Writes one frame. |
 | `sheet <video> [--scene id] [--cols 4 --rows 4]` | Writes a grid of frames with timecodes. This is the fastest way to review a video. |
 | `preview <video> [--port 5178]` | Opens a local player with a scrubber, scene list, YAML editor and an edit box. It reloads when files change. |
 | `validate <video>` | Checks the document against component schemas and lists problems. |
@@ -84,10 +84,11 @@ out/
   INDEX.md           every video with its length, date and source document
   hello-my-first-skiamator-video-16x9/
     hello-my-first-skiamator-video-16x9.mp4   the finished video
+    hello-my-first-skiamator-video-16x9.srt   subtitles, when the video has a voiceover
     poster.png       a still for thumbnails
     video.yaml       copy of the document that made this video
     info.json        title, source document, length, size, scenes and render time
-    drafts/          renders with --scale, --from or --to; they never replace the finished video
+    drafts/          renders with --scale, --step, --from or --to; they never replace the finished video
     review/          stills and contact sheets
   shared/            component clips, from the documents in videos/shared/
   archive/           old versions and tests, moved here by hand
@@ -166,7 +167,9 @@ Make `voices/default.json` with a voice of your own ElevenLabs account:
 - Each request costs credits and gives a different take, so keep the recordings.
 - The recorder cuts a very short sound after the last pause, because the model sometimes starts the next word there.
 - Use the pauses from `--list` to time an animation to a phrase.
-- `audio.music` mixes with the voice. Set `volume` low, because the music does not get quieter under the voice. The preview has no sound.
+- `audio.music` mixes with the voice. Set `duck: 0.4` to make the music quieter during each voice line: 0.4 is its share of `volume`. The default is 1, which changes nothing.
+- The preview plays the same sound as the render.
+- The time of each subtitle is an estimate from the length of its text. Check the subtitles before you publish them.
 
 ## Themes
 

@@ -49,6 +49,8 @@ public sealed class OutputFolder
     /// <summary>The finished video.</summary>
     public string Video => In(Name + ".mp4");
     public string Poster => In("poster.png");
+    /// <summary>Subtitles from the narration. It has the name of the video, so players find it.</summary>
+    public string Subtitles => In(Name + ".srt");
     /// <summary>Copy of the document that made the finished video.</summary>
     public string Document => In("video.yaml");
     public string Info => In("info.json");
