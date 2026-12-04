@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Skiamator.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Skiamator\Skiamator.csproj" />
+    <EmbeddedResource Include="Preview\preview.html" LogicalName="preview.html" />
+  </ItemGroup>
+
+</Project>

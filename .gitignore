@@ -1,0 +1,62 @@
+# This repository holds the tool and the library only. Videos and their media never go in.
+/videos/
+/voice/
+/voices/
+/audio/
+/briefs/
+/assets/logos/
+out/
+*.mp4
+*.mov
+*.webm
+*.gif
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.ogg
+*.srt
+
+# Temporary work: plans, audits, logs, throwaway scripts, and _wip.txt
+scratch/
+
+# Build output
+bin/
+obj/
+artifacts/
+TestResults/
+*.binlog
+*.nupkg
+
+# Secrets and machine settings
+.env
+.env.*
+!.env.example
+*.pfx
+*.key
+appsettings.*.local.json
+
+# Local Claude Code state. .claude/skills/ is in git.
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editors
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Operating systems
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+*.lnk

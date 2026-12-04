@@ -1,0 +1,62 @@
+# Default theme. Copy this file to make a brand theme, and name it in a video: theme: my-brand.
+# Reference a colour anywhere in a video with "$name", for example color: $primary.
+# Keep the colour names: the components use them.
+name: default
+
+colors:
+  # Core brand
+  navy: "#1B1B3A"          # dark surfaces, primary buttons
+  navyDeep: "#0D0D20"
+  primary: "#5B4BDB"       # accent (headlines, links, highlights)
+  primaryDeep: "#4234B0"
+  primarySoft: "#E1DDFB"
+  primaryTint: "#F5F3FE"
+  ink: "#17171F"           # main text
+  body: "#50505E"          # secondary text
+  slate: "#454558"
+  muted: "#7C7C90"
+  faint: "#A3A3B8"
+
+  # Surfaces
+  bg: "#F9F9FB"
+  surface: "#FFFFFF"
+  surfaceAlt: "#F7F6FC"
+  line: "#E7E5F5"
+  border: "#E4E4EC"
+
+  # Status
+  green: "#2F9E78"
+  greenDeep: "#0F7A5E"
+  greenSoft: "#E2F4EC"
+  amber: "#D98A0B"
+  amberSoft: "#FDF1DC"
+  red: "#D9473B"
+  redSoft: "#FCE7E5"
+  purple: "#A23CC4"
+  purpleSoft: "#F5E6FA"
+  teal: "#1C9AA8"
+
+fonts:
+  sans:
+    family: Plus Jakarta Sans
+    files:
+      400: assets/fonts/PlusJakartaSans-Regular.ttf
+      500: assets/fonts/PlusJakartaSans-Medium.ttf
+      600: assets/fonts/PlusJakartaSans-SemiBold.ttf
+      700: assets/fonts/PlusJakartaSans-Bold.ttf
+      800: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+  mono:
+    family: JetBrains Mono
+    files:
+      400: assets/fonts/JetBrainsMono-Regular.ttf
+      500: assets/fonts/JetBrainsMono-Medium.ttf
+      700: assets/fonts/JetBrainsMono-Bold.ttf
+
+brand:
+  logo: assets/brand/skiamator-logo.svg    # one SVG path: the mark first, then the letters
+  name: Skiamator
+
+# Default props of this brand, per component. The props of a document win.
+components:
+  LogoReveal:
+    tagline: Write. Render. Share.

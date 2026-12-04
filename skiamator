@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# Runs the Skiamator CLI from source. Usage: ./skiamator render videos/hello.yaml
+DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+exec dotnet run --project "$DIR/src/Skiamator.Cli" -c Release -- "$@"

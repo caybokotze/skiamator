@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skiamator preview</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0E1424; --panel:#151D31; --line:#26304A; --text:#E6ECF7; --muted:#8C9AB8; --accent:#2D6BD4; --green:#2F9E78; --amber:#D98A0B; --red:#D9473B; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); height:100vh; display:grid; grid-template-columns: 1fr 420px; grid-template-rows: auto 1fr; }
+  header { grid-column:1 / 3; display:flex; align-items:center; gap:14px; padding:10px 18px; border-bottom:1px solid var(--line); background:var(--panel); }
+  header h1 { font-size:15px; margin:0; font-weight:650; }
+  header .file { color:var(--muted); font-family:ui-monospace, monospace; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  header .status { margin-left:auto; font-size:12px; color:var(--muted); }
+  main { padding:18px; overflow:auto; display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .stage { background:#000; border-radius:10px; overflow:hidden; position:relative; width:100%; aspect-ratio: 16 / 9; display:flex; align-items:center; justify-content:center; }
+  .stage img { width:100%; height:100%; object-fit:contain; display:block; }
+  .stage .err { position:absolute; inset:0; display:none; align-items:center; justify-content:center; padding:30px; color:#ffb4ad; background:rgba(20,0,0,.75); font-family:ui-monospace, monospace; white-space:pre-wrap; }
+  .transport { display:flex; align-items:center; gap:10px; }
+  button { background:#22304F; color:var(--text); border:1px solid #2F3E62; border-radius:7px; padding:7px 12px; font:inherit; cursor:pointer; }
+  button:hover { background:#2A3A60; }
+  button.primary { background:var(--accent); border-color:var(--accent); }
+  .time { font-family:ui-monospace, monospace; color:var(--muted); min-width:210px; }
+  .scrub { position:relative; height:46px; background:var(--panel); border:1px solid var(--line); border-radius:8px; cursor:pointer; user-select:none; }
+  .seg { position:absolute; top:6px; bottom:6px; border-radius:5px; padding:3px 7px; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#DCE6FA; }
+  .head { position:absolute; top:0; bottom:0; width:2px; background:#fff; pointer-events:none; box-shadow:0 0 0 1px rgba(0,0,0,.4); }
+  aside { border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; min-height:0; }
+  .tabs { display:flex; border-bottom:1px solid var(--line); }
+  .tabs button { flex:1; border:0; border-radius:0; background:transparent; padding:11px; color:var(--muted); }
+  .tabs button.on { color:var(--text); box-shadow:inset 0 -2px 0 var(--accent); }
+  .pane { display:none; flex:1; min-height:0; flex-direction:column; padding:12px; gap:10px; overflow:auto; }
+  .pane.on { display:flex; }
+  textarea { flex:1; width:100%; min-height:300px; background:#0B1120; color:#D6E2F8; border:1px solid var(--line); border-radius:8px; padding:10px; font:12.5px/1.5 ui-monospace, monospace; resize:none; tab-size:2; }
+  input[type=text] { width:100%; background:#0B1120; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; }
+  .scene { padding:9px 10px; border:1px solid var(--line); border-radius:8px; cursor:pointer; }
+  .scene:hover { border-color:#3A4A72; }
+  .scene.cur { border-color:var(--accent); background:#18264A; }
+  .scene .id { font-weight:650; } .scene .meta { color:var(--muted); font-size:12px; font-family:ui-monospace, monospace; }
+  .scene .intent { color:#B8C5DE; font-size:12.5px; margin-top:3px; }
+  .log { font-family:ui-monospace, monospace; font-size:12px; white-space:pre-wrap; color:#B8C5DE; background:#0B1120; border:1px solid var(--line); border-radius:8px; padding:10px; min-height:60px; }
+  .diag { font-family:ui-monospace, monospace; font-size:12px; padding:6px 8px; border-radius:6px; background:#0B1120; }
+  .diag.error { color:#ffb4ad; } .diag.warning { color:#ffd48a; } .diag.info { color:var(--muted); }
+  .hint { color:var(--muted); font-size:12px; }
+  label { display:flex; gap:6px; align-items:center; color:var(--muted); font-size:12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Skiamator</h1><span class="file" id="file"></span>
+  <span class="status" id="status">loading…</span>
+</header>
+<main>
+  <div class="stage" id="stage"><img id="frame" alt="frame"><div class="err" id="err"></div></div>
+  <div class="transport">
+    <button id="play" class="primary">Play</button>
+    <button id="prev" title="Previous frame (←)">◀</button>
+    <button id="next" title="Next frame (→)">▶</button>
+    <span class="time" id="time">0.00s</span>
+    <label><input type="checkbox" id="hq"> Full resolution</label>
+    <label><input type="checkbox" id="loop" checked> Loop</label>
+  </div>
+  <div class="scrub" id="scrub"><div class="head" id="head"></div></div>
+  <div class="hint">Space plays and pauses, arrow keys step a frame, Shift+arrow jumps a second. Click a scene to jump to it.</div>
+</main>
+<aside>
+  <div class="tabs">
+    <button data-tab="scenes" class="on">Scenes</button>
+    <button data-tab="doc">Document</button>
+    <button data-tab="ai">Edit</button>
+    <button data-tab="problems">Problems</button>
+  </div>
+  <div class="pane on" id="tab-scenes"></div>
+  <div class="pane" id="tab-doc">
+    <textarea id="yaml" spellcheck="false"></textarea>
+    <div style="display:flex; gap:8px; align-items:center"><button class="primary" id="save">Save (Ctrl+S)</button><span class="hint" id="saveMsg"></span></div>
+  </div>
+  <div class="pane" id="tab-ai">
+    <div class="hint">Describe a change. Timing and transition edits run locally (or through Jev). Content edits use the LLM director when ANTHROPIC_API_KEY is set. Locked scenes are never changed.</div>
+    <input type="text" id="instr" placeholder="e.g. make the intro a bit slower">
+    <button class="primary" id="apply">Apply</button>
+    <div class="log" id="aiLog"></div>
+  </div>
+  <div class="pane" id="tab-problems"></div>
+</aside>
+<script>
+const $ = id => document.getElementById(id);
+let info = null, frame = 0, playing = false, version = -1, lastTick = 0, inflight = false;
+const colors = ['#2D6BD4','#7C3AED','#2F9E78','#D98A0B','#1C9AA8','#C2417A','#4F5FD9','#6B8E23'];
+
+function fmt(f) { return info ? (f / info.fps).toFixed(2) + 's' : ''; }
+function scale() { return $('hq').checked ? 1 : 0.5; }
+function frameUrl(f) { return `/api/frame/${f}?scale=${scale()}&v=${version}`; }
+
+async function loadInfo() {
+  const r = await fetch('/api/info'); const j = await r.json();
+  const changed = j.version !== version;
+  info = j; version = j.version;
+  $('file').textContent = j.file;
+  $('err').style.display = j.error ? 'flex' : 'none';
+  $('err').textContent = j.error || '';
+  if (!j.frames) return;
+  $('stage').style.aspectRatio = `${j.width} / ${j.height}`;
+  $('status').textContent = `${j.title} · ${j.scenes.length} scenes · ${(j.frames / j.fps).toFixed(1)}s · ${j.width}×${j.height} @ ${j.fps}fps · v${j.version}`;
+  if (changed) { renderScenes(); renderProblems(); show(Math.min(frame, j.frames - 1)); if (!$('yaml').dataset.dirty) loadDoc(); }
+}
+
+function renderScenes() {
+  const scrub = $('scrub'); scrub.querySelectorAll('.seg').forEach(e => e.remove());
+  const list = $('tab-scenes'); list.innerHTML = '';
+  info.scenes.forEach((s, i) => {
+    const seg = document.createElement('div'); seg.className = 'seg';
+    seg.style.left = (s.start / info.frames * 100) + '%';
+    seg.style.width = (s.frames / info.frames * 100) + '%';
+    seg.style.background = colors[i % colors.length] + 'CC';
+    seg.style.top = (i % 2 ? 18 : 6) + 'px'; seg.style.bottom = (i % 2 ? 6 : 18) + 'px';
+    seg.textContent = s.id; scrub.insertBefore(seg, $('head'));
+    const el = document.createElement('div'); el.className = 'scene'; el.dataset.start = s.start; el.dataset.end = s.start + s.frames;
+    el.innerHTML = `<div class="id">${s.locked ? '🔒 ' : ''}${s.id}</div><div class="meta">${s.use} · ${fmt(s.start)} → ${fmt(s.start + s.frames)}${s.transition ? ' · ' + s.transition : ''}</div>${s.intent ? `<div class="intent">${escapeHtml(s.intent)}</div>` : ''}`;
+    el.onclick = () => { pause(); show(s.start + Math.min(15, s.frames - 1)); };
+    list.appendChild(el);
+  });
+}
+
+function renderProblems() {
+  const p = $('tab-problems'); p.innerHTML = '';
+  const d = info.diagnostics || [];
+  if (!d.length) { p.innerHTML = '<div class="hint">No problems.</div>'; return; }
+  d.forEach(x => { const e = document.createElement('div'); e.className = 'diag ' + x.severity; e.textContent = `${x.severity}: ${x.path}: ${x.message}`; p.appendChild(e); });
+  document.querySelector('[data-tab=problems]').textContent = `Problems (${d.filter(x => x.severity !== 'info').length})`;
+}
+
+function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function show(f) {
+  if (!info || !info.frames) return;
+  frame = Math.max(0, Math.min(info.frames - 1, f));
+  $('head').style.left = (frame / info.frames * 100) + '%';
+  $('time').textContent = `${fmt(frame)} / ${fmt(info.frames)}  f${frame}`;
+  document.querySelectorAll('.scene').forEach(e => e.classList.toggle('cur', frame >= +e.dataset.start && frame < +e.dataset.end));
+  if (!inflight || !playing) { inflight = true; const img = new Image(); img.onload = () => { $('frame').src = img.src; inflight = false; }; img.onerror = () => inflight = false; img.src = frameUrl(frame); }
+  // prefetch while playing
+  if (playing) for (let k = 1; k <= 6; k++) { const p = new Image(); p.src = frameUrl(Math.min(info.frames - 1, frame + k * 2)); }
+}
+
+function tick(ts) {
+  if (!playing) return;
+  if (!lastTick) lastTick = ts;
+  const dt = (ts - lastTick) / 1000;
+  if (dt >= 1 / info.fps && !inflight) {
+    let next = frame + Math.max(1, Math.round(dt * info.fps));
+    if (next >= info.frames) { if ($('loop').checked) next = 0; else { pause(); return; } }
+    lastTick = ts; show(next);
+  }
+  requestAnimationFrame(tick);
+}
+function play() { playing = true; lastTick = 0; $('play').textContent = 'Pause'; requestAnimationFrame(tick); }
+function pause() { playing = false; $('play').textContent = 'Play'; }
+
+$('play').onclick = () => playing ? pause() : play();
+$('prev').onclick = () => { pause(); show(frame - 1); };
+$('next').onclick = () => { pause(); show(frame + 1); };
+$('hq').onchange = () => show(frame);
+const scrub = $('scrub');
+function scrubTo(e) { const r = scrub.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * info.frames)); }
+scrub.onmousedown = e => { pause(); scrubTo(e); const mv = ev => scrubTo(ev); window.addEventListener('mousemove', mv); window.addEventListener('mouseup', () => window.removeEventListener('mousemove', mv), { once: true }); };
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveDoc(); }
+    return;
+  }
+  if (e.code === 'Space') { e.preventDefault(); playing ? pause() : play(); }
+  if (e.key === 'ArrowLeft') { pause(); show(frame - (e.shiftKey ? Math.round(info.fps) : 1)); }
+  if (e.key === 'ArrowRight') { pause(); show(frame + (e.shiftKey ? Math.round(info.fps) : 1)); }
+});
+
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + b.dataset.tab));
+});
+
+async function loadDoc() { const r = await fetch('/api/doc'); $('yaml').value = await r.text(); delete $('yaml').dataset.dirty; }
+$('yaml').oninput = () => $('yaml').dataset.dirty = '1';
+async function saveDoc() {
+  const r = await fetch('/api/doc', { method: 'PUT', body: $('yaml').value }); const j = await r.json();
+  $('saveMsg').textContent = j.ok ? 'Saved.' : 'Not saved: ' + j.problems.join(' | ');
+  if (j.ok) { delete $('yaml').dataset.dirty; await loadInfo(); }
+}
+$('save').onclick = saveDoc;
+
+$('apply').onclick = async () => {
+  const instruction = $('instr').value.trim(); if (!instruction) return;
+  $('aiLog').textContent = 'Working…';
+  const r = await fetch('/api/edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ instruction }) });
+  const j = await r.json();
+  $('aiLog').textContent = (j.ok ? '✓ ' : '✗ ') + j.message + (j.ops ? '\n\n' + j.ops.join('\n') : '');
+  if (j.ok) { await loadDoc(); await loadInfo(); }
+};
+$('instr').onkeydown = e => { if (e.key === 'Enter') $('apply').click(); };
+
+loadInfo();
+setInterval(loadInfo, 1000);
+</script>
+</body>
+</html>

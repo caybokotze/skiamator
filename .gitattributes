@@ -1,0 +1,15 @@
+* text=auto
+
+# Runs in sh, so it needs LF on every system.
+/skiamator text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.mp3 binary
+*.wav binary
+*.mp4 binary
+*.mov binary

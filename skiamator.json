@@ -1,0 +1,7 @@
+{
+  "$comment": "Marks the Skiamator project root. Paths in themes and videos resolve relative to this folder.",
+  "themes": "themes",
+  "assets": "assets",
+  "output": "out",
+  "ffmpeg": "ffmpeg"
+}
