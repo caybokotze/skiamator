@@ -25,7 +25,7 @@ dotnet test
 ./skiamator index                                       # rebuild out/INDEX.md
 ```
 
-Each video writes to its own folder, `out/TITLE-ASPECT/` (see Output in `README.md`). The folder name comes from `title`, so every document needs a title that says what the video is about. Do not put loose files in `out/`.
+Each video writes to its own folder, `out/VIDEO/` (see Output in `README.md`). The folder name comes from the `video` id, so every document needs a short id that says what the video is about. A vertical cut of a video needs its own id, for example `promo-vertical`. Do not put loose files in `out/`.
 
 **Always look at your output.** After changing a component, render a sheet for the affected scene and open the PNG. Check for clipped or overlapping text and steps that happen in the wrong order. A green build only means the code compiles.
 
