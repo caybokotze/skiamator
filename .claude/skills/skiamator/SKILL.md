@@ -24,8 +24,8 @@ Do not say that a video is finished before you open a contact sheet of it. A doc
 ## A document
 
 ```yaml
-video: product-tour                               # short machine name
-title: "Product tour: three reasons to switch"    # names the output folder, so describe the video
+video: product-tour                               # names the output folder: short, and says what the video is
+title: "Product tour: three reasons to switch"    # the title of the video
 format: { width: 1920, height: 1080, fps: 30 }    # 1080x1920 for vertical
 theme: default                                    # themes/NAME.yaml
 seed: 11
@@ -110,5 +110,5 @@ Scenes of one brand belong in the project of that brand, not in the Skiamator re
 | Magenta colour | The theme does not have that colour token. |
 | The logo is missing | The theme has no `brand.logo`, or the SVG has no `<path d="...">`. |
 | `No recording for 'x'` | The scene has narration but no WAV file. Run `voice`. |
-| `render` says that two documents write to one folder | They have the same `title` and size. Change one title. |
+| `render` says that two documents write to one folder | They have the same `video` id. Change one id. |
 | `ffmpeg` does not start | FFmpeg is not on the PATH. Set `SKIAMATOR_FFMPEG`. |

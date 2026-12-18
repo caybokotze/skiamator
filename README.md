@@ -77,14 +77,14 @@ This repository holds the tool and the library only. Git ignores `videos/`, `voi
 
 ## Output
 
-Every video gets its own folder in `out/`. The folder name is the document's `title` plus the aspect ratio, so write a title that says what the video is about.
+Every video gets its own folder in `out/`. The folder name is the document's `video` id, so give each document a short id that says what the video is about. A document without an id writes to `out/untitled/`.
 
 ```
 out/
   INDEX.md           every video with its length, date and source document
-  hello-my-first-skiamator-video-16x9/
-    hello-my-first-skiamator-video-16x9.mp4   the finished video
-    hello-my-first-skiamator-video-16x9.srt   subtitles, when the video has a voiceover
+  hello/
+    hello.mp4        the finished video
+    hello.srt        subtitles, when the video has a voiceover
     poster.png       a still for thumbnails
     video.yaml       copy of the document that made this video
     info.json        title, source document, length, size, scenes and render time
@@ -96,7 +96,7 @@ out/
 
 - The output follows the document: `videos/x.yaml` writes to `out/`, and `videos/shared/x.yaml` writes to `out/shared/`. Keep finished videos at the top level and component clips in `shared/`.
 - Run `./skiamator index` after you move or delete a folder in `out/`.
-- Rendering a document again replaces its finished video. If you change the title, the next render makes a new folder and the old one stays.
+- Rendering a document again replaces its finished video. If you change the `video` id, the next render makes a new folder and the old one stays.
 - Two documents cannot share a folder. `render` stops before it starts and names both documents.
 - `-o` writes to the path you give and skips the folder.
 

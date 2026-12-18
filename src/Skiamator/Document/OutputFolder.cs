@@ -6,8 +6,8 @@ using System.Text.Json.Nodes;
 namespace Skiamator.Document;
 
 /// <summary>
-/// Where the files of one video go: <c>out/TITLE-ASPECT/</c>. The name comes from the document's title,
-/// so a person can tell the videos apart without opening them. The MP4 has the same name as its folder,
+/// Where the files of one video go: <c>out/VIDEO/</c>. The name is the document's <c>video</c> id, so it is
+/// short and stays the same when the title changes. The MP4 has the same name as its folder,
 /// so it still describes itself after someone copies or sends it. A document in a subfolder of <c>videos/</c>
 /// writes to the same subfolder of <c>out/</c>, so shared clips stay apart from the finished videos.
 /// </summary>
@@ -15,7 +15,7 @@ public sealed class OutputFolder
 {
     private const int MaxTitle = 70;
 
-    /// <summary>Folder name, e.g. <c>acme-inventory-one-stock-record-16x9</c>.</summary>
+    /// <summary>Folder name, e.g. <c>acme-inventory</c>.</summary>
     public string Name { get; }
     public string Path { get; }
     private readonly LoadedDocument _doc;
@@ -30,10 +30,9 @@ public sealed class OutputFolder
     public static OutputFolder For(LoadedDocument doc)
     {
         var d = doc.Doc;
-        var title = Slug(d.Title);
-        if (title.Length == 0) title = Slug(d.Video);
-        if (title.Length == 0) title = "untitled";
-        return new OutputFolder(doc, $"{title}-{Aspect(d.Format.Width, d.Format.Height)}");
+        var name = Slug(d.Video);
+        if (name.Length == 0) name = "untitled";
+        return new OutputFolder(doc, name);
     }
 
     /// <summary>The document's subfolder of <c>videos/</c>, e.g. <c>shared</c>. Empty at the top level or outside <c>videos/</c>.</summary>

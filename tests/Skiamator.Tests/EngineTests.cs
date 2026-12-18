@@ -261,6 +261,14 @@ public class OutputLayoutTests : IDisposable
     }
 
     [Fact]
+    public void FolderIsNamedByTheVideoId()
+    {
+        File.WriteAllText(Path.Combine(_root, "skiamator.json"), "{}");
+        var doc = LoadedDocument.FromYaml("video: acme-inventory\ntitle: Acme inventory, one stock record\nscenes: []", Path.Combine(_root, "videos", "a.yaml"));
+        Assert.Equal("acme-inventory", OutputFolder.For(doc).Name);
+    }
+
+    [Fact]
     public void IndexListsFinishedVideosFirstAndSkipsDrafts()
     {
         foreach (var file in new[] { "archive/old/old.mp4", "shared/clip/clip.mp4", "main/main.mp4", "main/drafts/main-50pct.mp4" })
